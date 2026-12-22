@@ -48,17 +48,28 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--hot);outline-offset
 
 <style>
 .cats{display:grid;gap:2px;margin-top:20px}
-.cats button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr) 8.2rem 3.6rem;gap:14px;align-items:center;min-height:48px;padding:6px 10px;border-radius:8px}
-.cats button:hover{background:var(--tint)}.cats button:focus-visible{outline:3px solid var(--hot)}
+.cats>button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr) 8.2rem 3.6rem;gap:14px;align-items:center;min-height:48px;padding:6px 10px;border-radius:8px}
+.cats>button:hover{background:var(--tint)}.cats>button:focus-visible{outline:3px solid var(--hot)}
 .cats .on{background:var(--tint);font-weight:600}
 .cats s{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--sky)}.cats .on s{background:var(--hot)}
-.cats span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+.cats>button span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
 .head{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:end}.head p{color:var(--soft)}
-#clear,#copy{background:none;border:1px solid var(--soft);padding:0 16px}
-@media(max-width:640px){.cats button{grid-template-columns:minmax(0,1fr) auto 3rem;gap:4px 10px;padding:9px 8px}.cats s{order:4}.cats .bar{grid-column:1/-1;grid-row:2}}
+#clear,#copy,#obras{background:none;border:1px solid var(--soft);padding:0 16px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}#obras[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#10223a;font-weight:600}
+.det{padding:10px 10px 28px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.cats .per{display:flex;flex-wrap:wrap;gap:8px}.cats .per button{all:unset;box-sizing:border-box;cursor:pointer;display:block;min-height:44px;padding:9px 14px;border-radius:8px;background:var(--tint)}
+.cats .per [aria-pressed=true]{background:var(--hot);color:#10223a;font-weight:600}.cats .per button:focus-visible{outline:3px solid var(--ink)}
+.dt{margin:16px 0 4px;font-weight:600}
+.gs{columns:2;column-gap:44px}.g{break-inside:avoid;padding-top:16px}
+.g h3{font:600 17px Outfit,Inter,sans-serif;margin:0;display:flex;justify-content:space-between;gap:14px;padding-bottom:6px;border-bottom:2px solid var(--hot)}
+.g h3 span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.g p{display:grid;grid-template-columns:2.5rem minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;max-width:none}
+.g p b{font-weight:500;color:var(--soft)}.g p i{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:800px){.gs{columns:1}.det{padding-inline:2px}}
+@media(max-width:640px){.cats>button{grid-template-columns:minmax(0,1fr) auto 3rem;gap:4px 10px;padding:9px 8px}.cats s{order:4}.cats .bar{grid-column:1/-1;grid-row:2}}
 </style>
 <section class="band"><div class="in">
-  <div class="head"><div><h2>Gasto por categoria</h2><p id="catp"></p></div><button id="clear">Limpar filtros</button></div>
+  <div class="head"><div><h2>Gasto por categoria</h2><p id="catp"></p></div><div class="acts"><button id="obras" aria-pressed="false">Ver melhorias e obras</button><button id="clear">Limpar filtros</button></div></div>
   <div class="cats" id="cats"></div>
 </div></section>
 
@@ -426,6 +437,11 @@ let cat="",mes="",q="",bt=0;
 const hit=(r,sm,sc)=>(sm||!mes||r[0]===mes)&&(sc||!cat||r[1]===cat)&&(!q||Z(r[2]+" "+r[3]+" "+C[r[1]]).includes(Z(q)));
 const MAX=Math.max(...M.map(m=>S(D.filter(r=>r[0]===m))));
 const name=()=>[q&&`“${q}”`,cat&&C[cat],mes&&N[mes]].filter(Boolean).join(", ");
+function det(f,t){
+ const g={};f.forEach(r=>(g[r[2]]??=[]).push(r));
+ return `<div class="det"><div class="per" role="group" aria-label="Período">${["",...M].map(m=>`<button data-p="${m}" aria-pressed="${mes===m}">${m?N[m]:"Ano todo"}</button>`).join("")}</div>
+ <p class="dt">${C[cat]}, ${mes?N[mes].toLowerCase():"ano todo"}: ${R(t)} em ${f.length} ${f.length===1?"pagamento":"pagamentos"}</p>
+ <div class="gs">${Object.entries(g).sort((a,b)=>S(b[1])-S(a[1])).map(([n,a])=>`<div class="g"><h3>${E(n)}<span>${R(S(a))}</span></h3>${a.map(r=>`<p><b>${r[0]}</b>${E(r[3])}<i>${R(r[4])}</i></p>`).join("")}</div>`).join("")}</div></div>`}
 function draw(){
  const f=D.filter(r=>hit(r)),t=S(f),all=S(D),part=cat||q;
  $("lab").textContent=name()||"Total gasto";$("sum").textContent=R(t);
@@ -435,12 +451,13 @@ function draw(){
  $("key").textContent=part?`Em laranja, ${name().replace(/, [^,]*$/,x=>mes?"":x)}. A barra inteira é o gasto total do mês.`:"Toque em um mês ou em uma categoria para ver os detalhes. Valores em reais.";
  const cs=Object.keys(C).map(c=>[c,S(D.filter(r=>r[1]===c&&hit(r,0,1)))]),ct=cs.reduce((x,y)=>x+y[1],0)||1,cm=Math.max(...cs.map(x=>x[1]))||1;
  cs.sort((a,b)=>b[1]-a[1]);
- $("catp").textContent=(mes?N[mes]+". ":"")+(q?"Só o que combina com a busca. ":"")+"Toque para destacar no gráfico e filtrar a lista.";
- $("cats").innerHTML=cs.filter(x=>x[1]).map(([c,v])=>`<button data-c="${c}" class="${cat===c?"on":""}" aria-pressed="${cat===c}"><span>${C[c]}</span><span class="bar"><s style="width:${v/cm*100}%"></s></span><span>${R(v)}</span><span>${P(v/ct)}</span></button>`).join("");
+ $("catp").textContent=(mes?N[mes]+". ":"")+(q?"Só o que combina com a busca. ":"")+"Toque em uma categoria para abrir todos os gastos dela.";
+ $("cats").innerHTML=cs.filter(x=>x[1]||x[0]===cat).map(([c,v])=>`<button data-c="${c}" class="${cat===c?"on":""}" aria-expanded="${cat===c}"><span>${C[c]}</span><span class="bar"><s style="width:${v/cm*100}%"></s></span><span>${R(v)}</span><span>${P(v/ct)}</span></button>${cat===c?det(f,t):""}`).join("");
+ $("obras").setAttribute("aria-pressed",cat==="melh");
  const o=[...f];if($("ord").value==="v")o.sort((a,b)=>b[4]-a[4]);
  $("rows").innerHTML=o.map(r=>`<tr><td>${r[0]}</td><td>${E(r[3])}</td><td>${E(r[2])}</td><td class="v">${R(r[4])}</td></tr>`).join("");
  $("cnt").textContent=f.length?`${f.length} ${f.length===1?"lançamento":"lançamentos"}, ${R(t)}`:"Nenhum lançamento encontrado. Tente outra palavra ou limpe os filtros.";
- $("chips").innerHTML=Q.map(x=>`<button data-q="${x}" aria-pressed="${q===x}">${x}</button>`).join("");
+ $("chips").innerHTML=["melh","man"].map(c=>`<button data-k="${c}" aria-pressed="${cat===c}">${C[c]}</button>`).join("")+Q.map(x=>`<button data-q="${x}" aria-pressed="${q===x}">${x}</button>`).join("");
  $("mes").value=mes;$("clear").hidden=!(mes||cat||q);
 }
 function boleto(){
@@ -451,8 +468,9 @@ $("flow").innerHTML=F.map(([m,e,s])=>{const g=S(D.filter(r=>r[0]===m)),d=e-g,z=v
 $("mes").innerHTML=`<option value="">Todos os meses</option>`+M.map(m=>`<option value="${m}">${N[m]}</option>`).join("");
 const refocus=(sel)=>document.querySelector(sel)?.focus({preventScroll:true});
 $("chart").onclick=e=>{const b=e.target.closest("[data-m]");if(b){const m=b.dataset.m;mes=mes===m?"":m;draw();refocus(`[data-m=${m}]`)}};
-$("cats").onclick=e=>{const b=e.target.closest("[data-c]");if(b){const c=b.dataset.c;cat=cat===c?"":c;draw();refocus(`[data-c=${c}]`)}};
-$("chips").onclick=e=>{const b=e.target.closest("[data-q]");if(b){const x=b.dataset.q;q=q===x?"":x;cat="";$("q").value=q;draw();refocus(`[data-q="${x}"]`)}};
+$("obras").onclick=()=>{cat=cat==="melh"?"":"melh";q="";$("q").value="";draw();if(cat)document.querySelector("[data-c=melh]").scrollIntoView({block:"start"})};
+$("cats").onclick=e=>{const p=e.target.closest("[data-p]");if(p){mes=p.dataset.p;draw();refocus(`[data-p="${mes}"]`);return}const b=e.target.closest("[data-c]");if(b){const c=b.dataset.c;cat=cat===c?"":c;draw();refocus(`[data-c=${c}]`)}};
+$("chips").onclick=e=>{const k=e.target.closest("[data-k]");if(k){const c=k.dataset.k,y=k.getBoundingClientRect().top;cat=cat===c?"":c;q="";$("q").value="";draw();const n=document.querySelector(`[data-k=${c}]`);scrollBy({top:n.getBoundingClientRect().top-y,behavior:"instant"});refocus(`[data-k=${c}]`);return}const b=e.target.closest("[data-q]");if(b){const x=b.dataset.q,y=b.getBoundingClientRect().top;q=q===x?"":x;cat="";$("q").value=q;draw();scrollBy({top:document.querySelector(`[data-q="${x}"]`).getBoundingClientRect().top-y,behavior:"instant"});refocus(`[data-q="${x}"]`)}};
 $("q").oninput=e=>{q=e.target.value.trim();draw()};$("mes").onchange=e=>{mes=e.target.value;draw()};$("ord").onchange=draw;
 $("clear").onclick=()=>{cat=mes=q="";$("q").value="";draw()};
 [0,1].forEach(i=>$("b"+i).onclick=()=>{bt=i;boleto()});
